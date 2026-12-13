@@ -1,147 +1,71 @@
-// Map rendering data. Converts the bundled TopoJSON into screen-space SVG paths
-// and label anchor points exactly once, at module load. Pure / framework-free so
-// it can be reused by any renderer or future game mode.
-import { geoEqualEarth, geoPath, geoCentroid, geoArea } from 'd3-geo';
-import { feature } from 'topojson-client';
-import type { Feature, FeatureCollection, Geometry, Position } from 'geojson';
-import type { Topology } from 'topojson-specification';
+import { geoArea, geoCentroid, geoGraticule, geoNaturalEarth1, geoPath } from 'd3-geo';
+import { feature, neighbors } from 'topojson-client';
+import type { FeatureCollection, Polygon } from 'geojson';
+import type { GeometryCollection, Topology } from 'topojson-specification';
 import topo from '../assets/countries-110m.json';
 import { countryById } from '../data/countries';
 import { nonGuessableTwins } from '../game/flagTwins';
 
-/** Base viewBox the projection is fitted to. The SVG scales responsively. */
-export const MAP_WIDTH = 980;
-export const MAP_HEIGHT = 500;
+export const width = 980;
+export const height = 514;
+const source = topo as unknown as Topology;
+const collection = source.objects.countries as GeometryCollection;
+const { features } = feature(source, collection) as FeatureCollection;
+const projection = geoNaturalEarth1().fitSize([width, height], { type: 'Sphere' });
+const path = geoPath(projection);
+export const grid = path(geoGraticule().step([15, 15])())!;
+export const project = (lon: number, lat: number) => projection([lon, lat])!;
 
-export interface MapShape {
-  /** Normalised numeric ISO id (no leading zeros). Empty for disputed areas. */
-  id: string;
-  /** Raw name from the TopoJSON (fallback when no localised name exists). */
-  rawName: string;
-  /** SVG path data in base viewBox coordinates. */
-  d: string;
-  /** Label anchor (projected centroid) in base viewBox coordinates. */
-  cx: number;
-  cy: number;
-  /** Area in km² (0 when unknown); drives label decluttering. */
-  area: number;
-  /** True when this shape can be a quiz target / scored guess. */
-  guessable: boolean;
-  /** Projected bounding box [x0, y0, x1, y1] in base viewBox coords. */
-  bbox: [number, number, number, number];
-}
+const edges = neighbors(collection.geometries);
+const regions = new Map<string, { parts: Polygon[]; borders: Set<string> }>();
+const ids = features.map((f, index) => Number(f.id) ? String(Number(f.id)) : 'area-' + index);
+features.forEach(({ geometry }, i) => {
+  const id = ids[i];
+  const region = regions.get(id) ?? { parts: [] as Polygon[], borders: new Set<string>() };
+  if (geometry.type === 'Polygon') region.parts.push(geometry);
+  if (geometry.type === 'MultiPolygon') {
+    for (const coordinates of geometry.coordinates) region.parts.push({ type: 'Polygon', coordinates });
+  }
+  for (const neighbor of edges[i]) region.borders.add(ids[neighbor]);
+  regions.set(id, region);
+});
 
-const normId = (id: unknown): string =>
-  id == null || id === 'undefined' ? '' : String(Number(id));
+const palette = ['#a0d8bc', '#ffd39a', '#b9c9f3', '#f7bba8', '#c4dfa0', '#8dd5d3', '#dfc0e8', '#f5dc8e'];
+const paint = new Map<string, string>([
+  ['124', palette[0]], ['840', palette[1]], ['76', palette[0]], ['32', palette[2]],
+  ['643', palette[2]], ['156', palette[1]], ['36', palette[3]], ['304', '#eff8fb'],
+  ['10', '#f3fafc'], ['356', palette[0]], ['484', palette[3]], ['496', palette[4]],
+]);
 
-const collection = feature(
-  topo as unknown as Topology,
-  (topo as unknown as Topology).objects.countries,
-) as FeatureCollection<Geometry, { name?: string }>;
-
-const projection = geoEqualEarth().fitSize(
-  [MAP_WIDTH, MAP_HEIGHT],
-  collection,
-);
-const pathGen = geoPath(projection);
-
-// Anchor the label on the country's LARGEST landmass rather than the centroid of
-// the whole feature. Countries with far-flung overseas territories (e.g. France
-// incl. French Guiana, Norway incl. Svalbard) otherwise get a centroid out in the
-// ocean. Scans every polygon across all of the country's features and returns the
-// centroid of the biggest one.
-function labelAnchor(
-  features: Feature<Geometry, { name?: string }>[],
-): [number, number] {
-  let best: Position[][] | null = null;
-  let bestArea = -1;
-  for (const f of features) {
-    const g = f.geometry;
-    const polys =
-      g.type === 'MultiPolygon'
-        ? g.coordinates
-        : g.type === 'Polygon'
-          ? [g.coordinates]
-          : [];
-    for (const coords of polys) {
-      const a = geoArea({ type: 'Polygon', coordinates: coords });
-      if (a > bestArea) {
-        bestArea = a;
-        best = coords;
-      }
+export const shapes = Array.from(regions, ([id, { parts, borders }]) => {
+  const meta = countryById.get(id);
+  let main = parts[0];
+  let largest = 0;
+  for (const part of parts) {
+    const area = geoArea(part);
+    if (area > largest) {
+      largest = area;
+      main = part;
     }
   }
-  return best
-    ? geoCentroid({ type: 'Polygon', coordinates: best })
-    : geoCentroid(features[0]);
-}
-
-// Build one shape from one or more TopoJSON features that share a country id.
-// Several features can normalise to the same id (e.g. "Australia" and the tiny
-// "Ashmore and Cartier Is.", both ISO 036); merging them yields a single land
-// outline, a single label, and a single click target instead of duplicates.
-function toShape(
-  features: Feature<Geometry, { name?: string }>[],
-): MapShape | null {
-  const d = features
-    .map((f) => pathGen(f))
-    .filter((p): p is string => !!p)
-    .join('');
-  if (!d) return null;
-  const id = normId(features[0].id);
-  const meta = id ? countryById.get(id) : undefined;
-  const centroid = projection(labelAnchor(features)) ?? [0, 0];
-  // Union the per-feature projected bounds so the box covers the whole country
-  // (merged features included). Used by the renderer to fit-zoom on reveal.
-  let x0 = Infinity;
-  let y0 = Infinity;
-  let x1 = -Infinity;
-  let y1 = -Infinity;
-  for (const f of features) {
-    const [[bx0, by0], [bx1, by1]] = pathGen.bounds(f);
-    if (bx0 < x0) x0 = bx0;
-    if (by0 < y0) y0 = by0;
-    if (bx1 > x1) x1 = bx1;
-    if (by1 > y1) y1 = by1;
-  }
+  const [x, y] = projection(geoCentroid(main))!;
+  const [[left, top], [right, bottom]] = path.bounds(main);
   return {
-    id,
-    rawName: features[0].properties?.name ?? '',
-    d,
-    cx: centroid[0],
-    cy: centroid[1],
-    area: meta?.area ?? 0,
-    // Territories that fly another country's identical flag are excluded from
-    // play (see flagTwins): never a quiz target, never a scored guess.
-    guessable: !!meta && !nonGuessableTwins.has(id),
-    bbox: [x0, y0, x1, y1],
+    id, x, y, d: parts.map(p => path(p)).join(''), borders,
+    w: right - left, h: bottom - top, area: meta?.area ?? 0,
+    playable: !!meta && !nonGuessableTwins.has(id),
   };
+}).sort((a, b) => b.area - a.area);
+
+for (const shape of shapes) {
+  if (paint.has(shape.id)) continue;
+  const taken = new Set(Array.from(shape.borders, id => paint.get(id)));
+  const available = palette.filter(color => !taken.has(color));
+  paint.set(shape.id, available[Number(shape.id) % available.length] ?? '#d6e5d6');
 }
 
-// Group features by normalised id so each country is one shape. Features with an
-// empty id (disputed areas) are never merged together — each stays its own shape.
-const groups: Feature<Geometry, { name?: string }>[][] = [];
-const byId = new Map<string, Feature<Geometry, { name?: string }>[]>();
-for (const f of collection.features) {
-  const id = normId(f.id);
-  if (!id) {
-    groups.push([f]);
-    continue;
-  }
-  const arr = byId.get(id);
-  if (arr) arr.push(f);
-  else {
-    const created = [f];
-    byId.set(id, created);
-    groups.push(created);
-  }
-}
-
-export const shapes: MapShape[] = groups
-  .map(toShape)
-  .filter((s): s is MapShape => s !== null);
-
-/** Ids actually present on the map (intersect with the difficulty pool). */
-export const mapIds: Set<string> = new Set(
-  shapes.filter((s) => s.guessable).map((s) => s.id),
-);
+export const color = (id: string) => paint.get(id);
+export type Shape = typeof shapes[number];
+export const playable = shapes.filter(s => s.playable);
+export const mapIds = new Set(playable.map(s => s.id));
+export const byId = new Map(playable.map(s => [s.id, s]));

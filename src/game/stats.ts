@@ -1,7 +1,6 @@
-// Pure stat aggregation. Used for both all-time (from history) and session views.
-import type { RoundRecord, SessionStats, Stats } from './types';
+import type { Stats } from './types';
 
-export function statsFromRounds(rounds: RoundRecord[]): Stats {
+export function statsFromRounds(rounds: { correct: boolean; timeMs: number }[]): Stats {
   const correctRounds = rounds.filter((r) => r.correct);
   const times = correctRounds.map((r) => r.timeMs);
   return {
@@ -10,16 +9,6 @@ export function statsFromRounds(rounds: RoundRecord[]): Stats {
     accuracy: rounds.length ? correctRounds.length / rounds.length : 0,
     avgTimeMs: times.length ? times.reduce((a, b) => a + b, 0) / times.length : null,
     bestTimeMs: times.length ? Math.min(...times) : null,
-  };
-}
-
-export function statsFromSession(s: SessionStats): Stats {
-  return {
-    rounds: s.rounds,
-    correct: s.correct,
-    accuracy: s.rounds ? s.correct / s.rounds : 0,
-    avgTimeMs: s.times.length ? s.times.reduce((a, b) => a + b, 0) / s.times.length : null,
-    bestTimeMs: s.times.length ? Math.min(...s.times) : null,
   };
 }
 

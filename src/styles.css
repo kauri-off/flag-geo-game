@@ -1,849 +1,379 @@
 :root {
-  --bg: #0f172a;
-  --panel: #1e293b;
-  --panel-2: #273449;
-  --text: #e2e8f0;
-  --muted: #94a3b8;
-  --accent: #4f86c6;
-  --ok: #3fb27f;
-  --bad: #e25563;
-  --border: #334155;
+  font: 600 15px/1.45 'Manrope Variable', sans-serif;
+  color: #172644;
+  background: #f4f7fc;
+  --blue: #2e62ed;
+  --muted: #647693;
+  --line: #e1e7f1;
+  --pale: #ebf1ff;
+  --space: clamp(18px, 2vw, 36px);
+  --gap: clamp(16px, 1.55vw, 26px);
+  --header: 78px;
+  --shadow: 0 3px 6px #243d7010, 0 1px 2px #243d7006;
+  -webkit-font-smoothing: antialiased;
+  font-synthesis: none;
 }
-
-* { box-sizing: border-box; }
-
-html, body, #root {
-  margin: 0;
-  height: 100%;
-}
-
-body {
-  background: var(--bg);
-  color: var(--text);
-  font-family: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  -webkit-text-size-adjust: 100%;
-}
-
-.app {
-  display: flex;
-  flex-direction: column;
-  min-height: 100%;
-}
-
-/* ---- top bar ---- */
-.topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 16px;
-  background: rgba(15, 23, 42, 0.8);
-  backdrop-filter: blur(8px);
-  border-bottom: 1px solid var(--border);
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 20;
-}
-.brand { font-weight: 700; font-size: 1.15rem; }
-.nav { display: flex; gap: 6px; }
-.nav-btn {
+* { box-sizing: border-box }
+body, h1, h2, p, dl, dd, fieldset, legend { margin: 0 }
+button, input { font: inherit; color: inherit; accent-color: var(--blue) }
+button {
   background: transparent;
-  color: var(--muted);
-  border: 1px solid transparent;
-  padding: 7px 14px;
-  border-radius: 8px;
   cursor: pointer;
-  font-size: 0.95rem;
-}
-.nav-btn:hover { color: var(--text); background: var(--panel-2); }
-.nav-btn.active { color: #fff; background: var(--accent); }
-
-.content {
-  flex: 1;
-  width: 100%;
-  max-width: 1600px;
-  margin: 0 auto;
-  /* Top padding clears the fixed floating top bar (panel screens scroll below
-     it; on map screens the fixed map sits behind the translucent bar). */
-  padding: 72px 16px 16px;
-}
-
-/* ---- game ---- */
-/* The play screens render the map full-window (fixed) with every piece of UI as
-   a fixed overlay, so this wrapper imposes no layout of its own. */
-.game { display: block; }
-
-.prompt { text-align: center; }
-.prompt-text { color: var(--muted); margin-bottom: 8px; }
-.prompt-flags {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: 18px;
-}
-.prompt-flag-picked { justify-self: start; }
-.flag-big {
-  font-size: 5.5rem;
-  border-radius: 6px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
-  outline: 1px solid rgba(255, 255, 255, 0.15);
-}
-
-/* After a wrong guess the question flag is wrapped in this button so it can be
-   clicked to fly the map into the country. The button is a bare frame around the
-   flag; the flag keeps the grid's center cell. */
-.flag-zoom-btn {
-  display: inline-flex;
   padding: 0;
-  border: 0;
-  background: none;
-  cursor: zoom-in;
-  /* The overlay is pointer-events:none so map clicks pass through; opt the
-     button back in so it can be clicked. */
-  pointer-events: auto;
-}
-/* An accent outline that pulses to invite a click, brightening on hover/focus.
-   The .flag-big already paints a subtle outline; this overrides it when zoomable. */
-.flag-big.flag-zoomable {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
-  transition: outline-color 0.12s ease, outline-width 0.12s ease,
-    box-shadow 0.12s ease;
-  animation: flag-zoom-pulse 1.6s ease-in-out infinite;
-}
-.flag-zoom-btn:hover .flag-big.flag-zoomable,
-.flag-zoom-btn:focus-visible .flag-big.flag-zoomable {
-  outline-color: #ffffff;
-  outline-width: 4px;
-  box-shadow: 0 4px 22px rgba(79, 134, 198, 0.7);
-  animation: none;
-}
-@keyframes flag-zoom-pulse {
-  0%, 100% { outline-color: var(--accent); }
-  50% { outline-color: #9ec5ef; }
-}
-
-/* answer countdown */
-.timer {
-  position: relative;
-  height: 20px;
-  border-radius: 999px;
-  background: var(--panel-2);
-  border: 1px solid var(--border);
-  overflow: hidden;
-}
-.timer-bar {
-  height: 100%;
-  background: var(--accent);
-  transition: width 0.1s linear, background-color 0.2s ease;
-}
-.timer.low .timer-bar { background: var(--bad); }
-.timer-val {
-  position: absolute;
-  right: 8px;
-  top: 50%;
-  transform: translateY(-50%);
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
-}
-
-/* challenge HUD + results */
-/* During a run the HUD floats top-right over the map, below the top bar. */
-.challenge-hud {
-  position: fixed;
-  top: 72px;
-  right: 10px;
-  z-index: 5;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 16px;
-  padding: 10px 14px;
-  background: rgba(15, 23, 42, 0.8);
-  backdrop-filter: blur(4px);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
-}
-.hud-item { display: flex; flex-direction: column; }
-.hud-key {
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  font-size: 0.7rem;
-  color: var(--muted);
-}
-.hud-val { font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; }
-.hud-actions { margin-left: auto; display: flex; gap: 10px; }
-
-/* Practice-session stats reuse the challenge-HUD shell, slightly compacted. */
-.session-hud { gap: 12px; padding: 8px 12px; }
-.session-hud .hud-val { font-size: 1.05rem; }
-.session-hud .hud-actions .btn { padding: 6px 10px; }
-@media (max-width: 560px) {
-  /* Keep the HUD narrow next to the flag prompt: drop the avg-time cell. */
-  .session-hud .hud-item:nth-child(3) { display: none; }
-}
-
-.score-hero { text-align: center; padding: 8px 0 4px; }
-.score-big {
-  font-size: 3.2rem;
-  font-weight: 900;
-  color: var(--accent);
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-.extra-stats { display: flex; gap: 10px; }
-.extra-stats .stat { flex: 1; }
-.scoring-note { font-size: 0.85rem; margin: 4px 0 0; }
-.num-input {
-  width: 76px;
-  background: var(--panel);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 7px 10px;
-  font-size: 0.9rem;
-}
-
-.map-area { position: static; }
-
-/* Flag prompt + timer floating over the top-left corner of the map, below the
-   floating top bar. The container ignores pointer events so panning/zooming the
-   map underneath the overlay still works. */
-.map-overlay {
-  position: fixed;
-  left: 10px;
-  top: 72px;
-  z-index: 5;
-  /* Width is sized to hold two flags (1.333em wide each at --fi-size) plus the
-     gap and padding, so the prompt text wraps instead of stretching the panel.
-     Capped to a slice of the map for safety at large flag sizes. */
-  --fi-size: 6rem;
-  width: min(90vw, calc(var(--fi-size) * 1.333 * 2 + 10px + 26px));
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px 12px;
-  background: rgba(15, 23, 42, 0.8);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
-  backdrop-filter: blur(4px);
-  pointer-events: none;
-}
-.map-overlay .prompt { text-align: left; }
-.map-overlay .prompt-text { margin-bottom: 6px; font-size: 0.82rem; }
-/* Override the centering grid with a flex row (no empty spacer column) that
-   centers its contents — so a lone flag sits centered and the reveal pair is
-   centered as a group. */
-.map-overlay .prompt-flags { display: flex; justify-content: center; gap: 10px; }
-.map-overlay .prompt-flags > [aria-hidden] { display: none; }
-.map-overlay .timer { width: 100%; }
-
-@media (max-width: 560px) {
-  /* Shrink the flag prompt so it doesn't collide with the top-right HUD. */
-  .map-overlay { min-width: 0; padding: 8px; --fi-size: 3.5rem; }
-  .map-overlay .prompt-text { font-size: 0.72rem; }
-}
-
-/* The map fills the whole window as a fixed backdrop; all game UI floats over it
-   as fixed overlays. The ocean-colored background fills any letterbox area left
-   by the map's aspect ratio. */
-.map-wrap {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  background: #a9d6e5;
-  overflow: hidden;
-  touch-action: none;
-}
-.world-map {
-  display: block;
-  width: 100%;
-  height: 100%;
-  cursor: grab;
-  /* The touch starts on the SVG/paths, so set touch-action here too (not only on
-     the wrapper): the browser must hand us all one- and two-finger gestures
-     instead of scrolling/zooming the page, or pinch-zoom never reaches our JS. */
-  touch-action: none;
-  /* Promote to its own GPU layer so the live drag (a CSS translate set
-     imperatively in JS) composites without repainting the ~500 vector paths. */
-  will-change: transform;
-}
-.world-map:active { cursor: grabbing; }
-
-.country { transition: fill 0.12s ease; }
-.country.guessable { cursor: pointer; }
-/* Hover highlight: a JS-driven overlay clone of the country a click would
-   select (see WorldMap's resolveTarget/hoverShape). Drawn on top of the real
-   paths, so it follows the snap target rather than the raw path under the
-   cursor — the whole point being that tiny enclaves like Vatican light up even
-   though the cursor sits over their bigger host country. */
-.hover-target { fill: #8fb3d9; }
-
-.country-label {
-  fill: #1f2937;
-  font-weight: 600;
-  text-anchor: middle;
-  paint-order: stroke;
-  stroke: rgba(255, 255, 255, 0.85);
-  /* stroke-width is set per-element (scaled with the font) so this thin halo
-     stays a constant thickness at every zoom level. */
-  pointer-events: none;
-  user-select: none;
-}
-
-.map-controls {
-  position: absolute;
-  right: 10px;
-  bottom: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.map-controls button {
-  width: 38px;
-  height: 38px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: rgba(15, 23, 42, 0.85);
-  color: #fff;
-  font-size: 1.2rem;
-  cursor: pointer;
-}
-.map-controls button:hover { background: var(--accent); }
-
-/* feedback overlay */
-.feedback {
-  position: fixed;
-  left: 50%;
-  top: 72px;
-  transform: translateX(-50%);
-  z-index: 6;
-  padding: 10px 18px;
-  border-radius: 10px;
-  text-align: center;
-  backdrop-filter: blur(4px);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
-  max-width: 92%;
-}
-.feedback.ok { background: rgba(63, 178, 127, 0.92); color: #04231a; }
-.feedback.bad { background: rgba(226, 85, 99, 0.92); color: #2a0608; }
-.feedback-headline { font-weight: 800; font-size: 1.1rem; }
-.feedback-time { font-weight: 600; opacity: 0.85; }
-.feedback-detail { margin-top: 2px; font-size: 0.92rem; }
-
-/* controls */
-.controls {
-  display: flex;
-  align-items: center;
-  gap: 14px;
   justify-content: center;
-  flex-wrap: wrap;
-}
-/* In-game confirm/next: float at the bottom-center over the map. The container
-   lets pointer events through (so the map stays pannable around it) while the
-   buttons/hint stay interactive. */
-.controls.game-controls {
-  position: fixed;
-  left: 50%;
-  bottom: 16px;
-  transform: translateX(-50%);
-  z-index: 5;
-  width: max-content;
-  max-width: calc(100vw - 20px);
-  pointer-events: none;
-}
-.controls.game-controls > * { pointer-events: auto; }
-.controls.game-controls .hint {
-  background: rgba(15, 23, 42, 0.8);
-  backdrop-filter: blur(4px);
-  border-radius: 8px;
-  padding: 4px 10px;
-}
-.btn {
-  border: 1px solid var(--border);
-  background: var(--panel-2);
-  color: var(--text);
-  padding: 10px 18px;
-  border-radius: 10px;
-  cursor: pointer;
-  font-size: 1rem;
-}
-.btn:hover { border-color: var(--accent); }
-.btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
-.btn.primary:disabled { opacity: 0.45; cursor: not-allowed; }
-.btn.big { padding: 13px 30px; font-size: 1.1rem; font-weight: 700; }
-.btn.danger { background: var(--bad); border-color: var(--bad); color: #fff; }
-.hint { color: var(--muted); font-size: 0.9rem; }
-
-.pool-empty {
-  text-align: center;
-  padding: 40px;
-  color: var(--muted);
-  background: var(--panel);
+  gap: 9px;
+  border: none;
   border-radius: 12px;
+  font-weight: 750;
+  transition: background .16s, color .16s, box-shadow .16s, transform .16s;
 }
-
-/* stats */
-.section-title {
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  font-size: 0.78rem;
-  color: var(--muted);
-  margin-bottom: 8px;
-}
-.stats-row {
+button:active:not(:disabled) { transform: translateY(1px) }
+button:disabled { cursor: default }
+button:focus-visible, input:focus-visible { outline: 3px solid #649cff; outline-offset: 3px }
+svg.lucide { width: 20px; height: 20px; stroke-width: 2; flex: none }
+svg.lucide[width="16"], svg.lucide[width="15"], svg.lucide[width="17"] { width: 17px; height: 17px }
+p { font-size: 14px; color: var(--muted) }
+h1, h2 { line-height: 1.25; display: flex; align-items: center; gap: 10px; font-weight: 800 }
+h1 { font-size: 26px; letter-spacing: -.85px }
+h2 { font-size: 18px; letter-spacing: -.5px }
+h1 svg, h2 svg { color: var(--blue) }
+header { background: white; border-bottom: 1px solid var(--line) }
+.bar, .board { max-width: 1800px; margin: auto; padding: 0 var(--space) }
+.bar { height: calc(var(--header) - 1px); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center }
+.logo { justify-self: start; font-size: 26px; font-weight: 800; letter-spacing: -1.35px; gap: 0 }
+.logo img { width: 39px; margin-right: 7px }
+.logo span { color: var(--blue) }
+nav, .tools, .inline, .choices, .gestures, .pinch { display: flex; align-items: center; gap: 8px }
+nav button { padding: 12px 19px; font-weight: 750; color: #536580 }
+nav [aria-current], .tool[aria-pressed=true], button.icon:hover, nav button:hover, .tools button:hover { background: var(--pale); color: var(--blue) }
+.tools { justify-self: end; gap: 5px; color: #41526e }
+.icon, .tools button { height: 40px; min-width: 40px }
+.tools button:last-child { padding: 0 9px; font-size: 14px }
+.tools i, .gestures i { height: 21px; width: 1px; background: var(--line); margin: 0 8px }
+.board {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
+  height: calc(100dvh - var(--header));
+  min-height: 645px;
+  max-height: 1050px;
+  grid-template-columns: clamp(292px, 23vw, 365px) 1fr;
+  grid-template-rows: 1fr auto;
+  padding-block: var(--space);
+  gap: var(--gap);
 }
-.stat {
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 12px;
-  text-align: center;
-}
-.stat-val { font-size: 1.3rem; font-weight: 800; }
-.stat-key { color: var(--muted); font-size: 0.8rem; margin-top: 2px; }
-
-/* history */
-.history { display: flex; flex-direction: column; gap: 14px; }
-.weak-flags { display: flex; flex-direction: column; gap: 6px; }
-.weak-flag {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-}
-.weak-flag .fi { font-size: 1.3rem; border-radius: 3px; }
-.weak-flag-name { font-weight: 600; }
-.weak-flag-score {
-  margin-left: auto;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.empty-note { color: var(--muted); padding: 24px; text-align: center; }
-.table-actions { display: flex; justify-content: flex-end; }
-.table-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
-.history-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.92rem;
-}
-.history-table th, .history-table td {
-  padding: 8px 12px;
-  text-align: left;
-  border-bottom: 1px solid var(--border);
-  white-space: nowrap;
-}
-.history-table thead th {
-  background: var(--panel);
-  color: var(--muted);
-  position: sticky;
-  top: 0;
-}
-.history-table .fi { font-size: 1.1rem; border-radius: 3px; }
-.row-ok td:nth-child(5) { color: var(--ok); font-weight: 700; }
-.row-bad td:nth-child(5) { color: var(--bad); font-weight: 700; }
-
-/* settings */
-.settings { display: flex; flex-direction: column; gap: 18px; max-width: 640px; }
-.settings-group h3 { margin: 0 0 8px; font-size: 1rem; }
-.chip-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.chip {
-  border: 1px solid var(--border);
-  background: var(--panel);
-  color: var(--text);
-  padding: 8px 14px;
-  border-radius: 999px;
-  cursor: pointer;
-  font-size: 0.9rem;
-}
-.chip:hover { border-color: var(--accent); }
-.chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
-.muted { color: var(--muted); }
-.switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
-.switch input { width: 20px; height: 20px; accent-color: var(--accent); }
-.slider-row { display: flex; align-items: center; gap: 12px; max-width: 360px; }
-.slider-row input[type='range'] { flex: 1; accent-color: var(--accent); }
-.slider-val { min-width: 44px; color: var(--muted); font-variant-numeric: tabular-nums; }
-
-@media (max-width: 560px) {
-  .stats-row { grid-template-columns: repeat(2, 1fr); }
-  .flag-big { font-size: 4rem; }
-  /* Fit brand + all five tabs on a phone. Collapsing the brand to just its globe
-     icon (hiding the "Flag Geo" wordmark) frees the ~70px needed so every tab
-     stays visible — no clipping, no hidden-scroll guessing. overflow-x:auto is
-     kept only as a safety net for longer translations. */
-  .topbar { padding: 8px 8px; gap: 6px; }
-  .brand { font-size: 1.05rem; white-space: nowrap; flex: 0 0 auto; }
-  .brand-text { display: none; }
-  .nav {
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow-x: auto;
-    flex-wrap: nowrap;
-    /* flex-start (not flex-end): when the tabs overflow — e.g. the longer Russian
-       labels — the spill must go to the RIGHT so it's scroll-reachable and the
-       first tab stays fully visible. flex-end spills LEFT under the brand icon,
-       clipping "Играть" and leaving it unreachable by scroll. */
-    justify-content: flex-start;
-    gap: 3px;
-    scrollbar-width: none;
-  }
-  .nav::-webkit-scrollbar { display: none; }
-  .nav-btn {
-    padding: 6px 6px;
-    font-size: 0.76rem;
-    flex: 0 0 auto;
-    white-space: nowrap;
-  }
-  /* Compact the floating challenge HUD so it clears the flag prompt. */
-  .challenge-hud { gap: 10px; padding: 8px 10px; }
-  .challenge-hud .hud-val { font-size: 1.05rem; }
-  /* The flag prompt is pinned top-left and the feedback banner is centered at the
-     same top:72px — on a phone they're wide enough to collide. Drop the banner
-     below the prompt and let it span the width (full-width wraps to fewer/short
-     lines instead of a tall narrow block jammed against the prompt). */
-  .feedback {
-    top: 200px;
-    left: 10px;
-    right: 10px;
-    transform: none;
-    max-width: none;
-  }
-  /* Keep the online round countdown below the relocated feedback so the two
-     intermission overlays stack instead of overlapping. */
-  .round-timer { top: 280px; }
-}
-
-/* ============================ online mode ============================ */
-.online-screen { padding: 16px; max-width: 1100px; margin: 0 auto; width: 100%; }
-
-.panel {
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 18px;
-}
-
-.btn.ghost { background: transparent; }
-.btn.small { padding: 5px 10px; font-size: 0.85rem; }
-
-.text-input {
-  background: var(--panel-2);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 9px 11px;
-  font-size: 0.95rem;
-}
-.text-input:focus { outline: none; border-color: var(--accent); }
-.text-input.wide { width: 100%; }
-.text-input.small { width: 130px; }
-.text-input.code-input { width: 130px; text-transform: uppercase; letter-spacing: 2px; font-family: ui-monospace, monospace; }
-
-.field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
-.field > span { font-size: 0.9rem; color: var(--muted); display: flex; align-items: center; gap: 8px; }
-.field em { color: var(--muted); font-style: normal; opacity: 0.8; }
-
-.online-error {
-  background: rgba(226, 85, 99, 0.15);
-  border: 1px solid var(--bad);
-  color: #fec2c8;
-  padding: 9px 12px;
-  border-radius: 8px;
-  margin-bottom: 12px;
-  font-size: 0.9rem;
-}
-
-.online-tagline { color: var(--muted); margin-top: 0; }
-
-/* connect */
-.online-connect { max-width: 560px; margin: 0 auto; }
-.avatar-preview { font-size: 1.4rem; border-radius: 3px; }
-
-/* auth: login / register / guest tabs */
-.auth-tabs {
-  display: flex; gap: 4px; margin-bottom: 16px;
-  background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 4px;
-}
-.auth-tab {
-  flex: 1; padding: 8px 10px; border: 0; border-radius: 7px;
-  background: transparent; color: var(--muted); font-weight: 600; cursor: pointer;
-}
-.auth-tab.on { background: var(--panel-2); color: var(--text); }
-.session-card {
-  display: flex; align-items: center; gap: 12px;
-  background: var(--panel-2); border: 1px solid var(--border);
-  border-radius: 10px; padding: 12px 14px; margin-bottom: 14px;
-}
-.session-card .avatar-preview { font-size: 2rem; }
-.session-who { display: flex; flex-direction: column; }
-.session-who strong { font-size: 1.1rem; }
-.toggle-field { flex-direction: row; align-items: flex-start; gap: 10px; cursor: pointer; }
-.toggle-field input { margin-top: 3px; }
-.toggle-field > span { display: flex; flex-direction: column; gap: 2px; }
-
-.avatar-picker { display: flex; flex-direction: column; gap: 8px; }
-.avatar-grid {
+.card, dialog { border-radius: 22px; background: white; border: 1px solid var(--line); box-shadow: var(--shadow) }
+.prompt, .session { padding: clamp(18px, 1.8vw, 30px); min-width: 0 }
+.prompt { min-height: min-content; display: flex; flex-direction: column; position: relative; overflow: hidden; align-items: stretch }
+.roundline, .section-title, .summary, .toggle, .slider span, .metrics div { display: flex; align-items: center; justify-content: space-between; gap: 8px }
+.roundline { line-height: 1; font-weight: 800 }
+.badge, .timer, .status, dt, .weak > span { display: inline-flex; gap: 7px; align-items: center }
+.badge { color: var(--blue); background: var(--pale); padding: 9px 13px; border-radius: 50px; font-size: 14px }
+.badge svg.lucide { width: 14px; height: 14px }
+.timer { font-variant-numeric: tabular-nums; color: var(--muted) }
+.timer i { height: 4px; background: var(--blue); position: absolute; inset: 0 0 auto; transform-origin: left center; transition: transform 75ms linear }
+.timer.urgent { color: #d54d40 }
+.urgent i { background: currentColor }
+.art {
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
-  gap: 6px;
-  max-height: 220px;
-  overflow-y: auto;
-  padding: 6px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  place-items: center;
+  flex: 1;
+  min-height: 125px;
+  margin: 4px calc(-1 * clamp(18px, 1.8vw, 30px)) 0;
+  container-type: size;
+  background: url('./assets/contours.svg') center / 100% auto no-repeat;
+  animation: arrive .33s ease-out;
 }
-.avatar-cell {
-  display: flex; align-items: center; justify-content: center;
-  padding: 6px; background: transparent; border: 2px solid transparent;
-  border-radius: 6px; cursor: pointer;
+@keyframes arrive { from { opacity: .3; transform: translateY(6px) scale(.96) } }
+.stamp {
+  isolation: isolate;
+  width: min(63cqw, 91cqh);
+  aspect-ratio: 1.28;
+  padding: 4.5%;
+  transform: rotate(-6deg);
+  filter: drop-shadow(0 6px 6px #1f406429) drop-shadow(0 1px 2px #1f406422);
 }
-.avatar-cell:hover { background: var(--panel-2); }
-.avatar-cell.on { border-color: var(--accent); background: var(--panel-2); }
-.avatar-cell .fi { font-size: 1.4rem; border-radius: 2px; }
-
-/* browse */
-.online-identity { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
-.identity-flag { font-size: 1.6rem; border-radius: 3px; }
-.online-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
-/* Let the grid tracks shrink below their content's intrinsic width. Without this
-   a non-wrapping child (the join-row's fixed-width inputs) forces the column —
-   and the whole page — wider than a phone viewport (horizontal scroll). */
-.online-columns > * { min-width: 0; }
-.create-room h3, .join-room h3 { margin-top: 0; }
-/* Wrap the code/password/join controls and let the inputs flex so they fit a
-   phone width instead of overflowing in a fixed three-across row. */
-.join-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-.join-row .text-input { flex: 1 1 120px; min-width: 0; }
-.join-row .btn { flex: 0 0 auto; }
-.rooms-header { display: flex; align-items: center; justify-content: space-between; }
-
-.room-list { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-direction: column; gap: 8px; }
-.room-card {
-  display: flex; align-items: center; gap: 10px;
-  background: var(--panel-2); border: 1px solid var(--border);
-  border-radius: 8px; padding: 8px 12px;
+.stamp::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: white;
+  mask: radial-gradient(circle at 50% 0, transparent 2.8px, #000 3.2px) top / 12px 51% repeat-x,
+    radial-gradient(circle at 50% 100%, transparent 2.8px, #000 3.2px) bottom / 12px 51% repeat-x;
 }
-.room-card-main { display: flex; flex-direction: column; flex: 1; }
-.room-card-code { font-family: ui-monospace, monospace; font-weight: 700; letter-spacing: 2px; }
-
-/* lobby */
-.lobby { max-width: 640px; margin: 0 auto; }
-/* Wrap so a narrow screen drops the Leave button onto its own line instead of
-   squeezing it into a sliver where its (longer, e.g. Russian) label wraps to
-   several lines. margin-left:auto keeps it right-aligned whether it's beside the
-   code box or wrapped below it. row-gap spaces the wrapped line. */
-.lobby-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
-.btn.ghost.lobby-leave { background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(4px); white-space: nowrap; margin-left: auto; }
-.room-code-box { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
-.room-code { font-family: ui-monospace, monospace; font-size: 1.4rem; font-weight: 800; letter-spacing: 4px; color: var(--accent); }
-.countdown-banner { text-align: center; font-size: 1.4rem; font-weight: 700; padding: 14px; color: var(--accent); }
-
-.player-list { list-style: none; padding: 0; margin: 0 0 16px; display: flex; flex-direction: column; gap: 8px; }
-.player-chip {
-  display: flex; align-items: center; gap: 10px;
-  background: var(--panel-2); border: 1px solid var(--border);
-  border-radius: 8px; padding: 8px 12px;
+.stamp {
+  border-radius: 0;
 }
-.player-chip.offline { opacity: 0.5; }
-.player-flag { font-size: 1.5rem; border-radius: 3px; }
-.player-name { font-weight: 600; }
-.badge {
-  flex: 0 0 auto; white-space: nowrap;
-  font-size: 0.72rem; padding: 2px 7px; border-radius: 999px;
-  background: var(--border); color: var(--text); text-transform: uppercase; letter-spacing: 0.5px;
+.stamp .fi { width: 100%; height: 100%; background-size: 100% 100%; box-shadow: 0 0 0 1px #18275212; background-color: white }
+.stamp:not(:disabled):hover { transform: rotate(-2deg) scale(1.05) }
+.postmark { position: absolute; width: min(34cqw, 48cqh); top: calc(50% - min(27cqw, 39cqh)); right: 3%; color: #304d79; opacity: .64; transform: rotate(14deg); pointer-events: none }
+.answer { text-align: center; overflow-wrap: anywhere; margin: 4px 0 clamp(16px, 3.4vh, 36px) }
+.answer h1 { justify-content: center; font-size: clamp(23px, 1.85vw, 30px) }
+.answer p { margin-top: 7px; font-weight: 550; font-size: clamp(13px, 1.03vw, 16px) }
+.status { font-weight: 800; font-size: 14px }
+.good { color: #108257 }
+.bad { color: #cf4348 }
+.country { display: flex; font-size: 20px; line-height: 1.15; letter-spacing: -.6px; margin: 5px auto; font-weight: 800; max-width: 100% }
+.country:hover, .summary button { color: var(--blue) }
+.primary, .secondary { width: 100%; min-height: 46px; padding: 10px 15px; font-weight: 800 }
+.primary { color: white; background: var(--blue); box-shadow: 0 3px 6px #3468f227 }
+.primary:hover { background: #164cde }
+.primary:disabled { opacity: .45 }
+.secondary { border: 1px solid #d6dfed; color: #465977; background: white }
+.secondary:hover { color: var(--blue); background: #f7f9ff; border-color: #b6ccfa }
+.section-title .icon { color: var(--muted); min-width: 32px; height: 32px; margin-right: -6px }
+.session { display: flex; flex-direction: column; gap: 13px }
+.session .section-title { border-bottom: 1px solid #e8edf5; padding-bottom: 12px }
+.metrics { display: grid; gap: clamp(9px, 1.6vh, 18px); font-weight: 650 }
+dt { color: #566984; font-size: 14px; gap: 11px }
+dt svg.lucide { color: #18a779; width: 19px; height: 19px; stroke-width: 2.2 }
+.metrics div:nth-child(2) svg { color: var(--blue) }
+.metrics div:nth-child(3) svg { color: #8c62dc }
+.metrics div:nth-child(4) svg { color: #ed982a }
+dd { font-weight: 800; font-size: 16px; font-variant-numeric: tabular-nums }
+dd span { color: #8290a8; font-weight: 650 }
+.atlas {
+  grid-area: 1 / 2 / span 2;
+  min-width: 0;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  user-select: none;
+  background: #daeffa;
+  border-radius: 22px;
+  border: 1px solid #c5deef;
 }
-.badge.you { background: var(--accent); color: #fff; }
-/* Push the host's action buttons (make-host / kick) to the far right; the first
-   one carries the auto margin whether or not make-host is present. */
-.player-chip button { margin-left: 6px; }
-.player-chip button:first-of-type { margin-left: auto; }
-.btn.ghost.small.kick { color: #fec2c8; border-color: rgba(226, 85, 99, 0.5); }
-.btn.ghost.small.kick:hover { background: rgba(226, 85, 99, 0.15); }
-
-/* lobby match settings */
-.lobby-settings {
-  background: var(--panel-2); border: 1px solid var(--border);
-  border-radius: 10px; padding: 12px 14px; margin-bottom: 16px;
-}
-.lobby-settings h3 { margin: 0 0 10px; }
-.room-settings { display: flex; flex-direction: column; gap: 12px; }
-.room-settings.readonly { gap: 0; }
-
-/* leaderboard */
-.leaderboard-panel { align-self: start; }
-.leaderboard-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
-.leaderboard-row {
-  display: flex; align-items: center; gap: 8px;
-  padding: 6px 8px; border-radius: 6px;
-}
-.leaderboard-row:nth-child(odd) { background: var(--panel-2); }
-
-/* race — fixed HUD floating top-right over the full-screen map, like the
-   challenge HUD; the map + flag prompt + controls come from the shared board. */
-.online-hud {
-  position: fixed;
-  top: 72px;
-  right: 10px;
-  z-index: 5;
-  width: 320px;
-  max-width: calc(100vw - 20px);
-  max-height: calc(100vh - 100px);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.online-hud-top { display: flex; align-items: center; gap: 8px; }
-.online-hud-round {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 8px 12px;
-  background: rgba(15, 23, 42, 0.85);
-  backdrop-filter: blur(4px);
-  border: 1px solid var(--border);
+.atlas.expanded { position: fixed; inset: 0; z-index: 4; border-radius: 0 }
+.world { position: absolute; width: 100%; height: 100%; inset: 0; cursor: grab; touch-action: none }
+.world.pointing { cursor: pointer }
+.world:active { cursor: grabbing }
+.grid { stroke: #b7d9ec; stroke-width: .8; fill: none; pointer-events: none }
+.land path { stroke: #ffffffeb; stroke-width: .85; stroke-linejoin: round; pointer-events: fill }
+.water, .names, .mark { pointer-events: none; text-anchor: middle; stroke-linejoin: round }
+.water { font: italic 11px Georgia, serif; fill: #6189a3; letter-spacing: 1.7px }
+.names { fill: #1c344b; stroke: #ffffffcc; paint-order: stroke; dominant-baseline: middle; font-weight: 800 }
+.names > g { animation: label-in .16s ease-out }
+@keyframes label-in { from { opacity: 0 } }
+.mark { stroke-width: 1.6; stroke: #1447c9; fill: #477bf8 }
+.mark.hovered { fill: #668bf2 }
+.mark.correct { fill: #14c58a; stroke: #047955 }
+.mark.incorrect { fill: #ff6c6b; stroke: #ba3942 }
+.tool {
+  background: #fffc;
+  backdrop-filter: blur(12px);
+  min-height: 43px;
+  min-width: 43px;
+  box-shadow: 0 2px 6px #2c628321, 0 1px 2px #2143610a;
+  border: 1px solid #fff9;
   border-radius: 12px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+  color: #334964;
+  font-size: 14px;
 }
-.btn.ghost.online-leave {
-  margin-left: auto;
-  color: #fec2c8;
-  border-color: rgba(226, 85, 99, 0.5);
-  background: rgba(15, 23, 42, 0.85);
-  backdrop-filter: blur(4px);
+.tool:hover, .zoom button:hover { background: white; color: var(--blue) }
+.corner, .zoom, .region, .compass, .gestures, .mini, .pinch { position: absolute }
+.corner, .zoom { right: 20px; display: flex; gap: 10px }
+.region, .corner, .map-flag { top: 20px }
+.region, .map-flag { left: 20px }
+.region { padding: 0 14px }
+.corner .region { position: static }
+.region svg:first-child { color: var(--blue) }
+.map-flag { position: absolute; padding: 8px; background: white }
+.map-flag .fi { width: min(clamp(144px, 16vw, 240px), 37vw, 29dvh); aspect-ratio: 4 / 3; border-radius: 5px; box-shadow: inset 0 0 0 1px #17264414 }
+.zoom { bottom: 20px; flex-direction: column }
+.zoom .tool button { display: flex; width: 100%; min-height: 43px; border-radius: 12px 12px 0 0 }
+.zoom .tool button + button { border-top: 1px solid var(--line); border-radius: 0 0 12px 12px }
+.compass { width: 86px; color: #577e99; opacity: .86; bottom: 14px; left: 14px; pointer-events: none }
+.gestures, .mini, .pinch { bottom: 24px; left: 50%; transform: translateX(-50%); white-space: nowrap; color: #476b88; font-size: 13px; font-weight: 650 }
+.gestures i { height: 15px; background: #aacbdf; margin: 0 7px }
+.pinch, .expanded .pinch, .expanded .gestures { display: none }
+.mini { padding: 8px 14px; white-space: normal; overflow-wrap: anywhere }
+.mini { display: flex; align-items: center; gap: 12px; max-width: calc(100% - 130px) }
+.mini .primary { width: auto; min-height: 36px; padding: 6px 10px }
+.mini button { overflow-wrap: anywhere; min-width: 0 }
+.page { width: min(950px, 94%); margin: clamp(24px, 5vh, 60px) auto }
+.page h1 { margin-bottom: 22px }
+.page h1 svg.lucide { width: 28px; height: 28px }
+.page .card, dialog > div, .page.card { padding: clamp(20px, 3vw, 36px) }
+.setup { display: grid; grid-template-columns: 1fr 1.15fr; gap: 30px }
+.setup .primary { grid-column: 1/-1 }
+.options { display: flex; flex-direction: column; gap: 22px }
+.options p { margin-top: 7px; font-size: 13px; font-weight: 550 }
+fieldset { padding: 0; border: 0; min-width: 0 }
+legend, .slider span, .toggle { font-weight: 750 }
+legend { padding: 0; margin-bottom: 10px }
+.choices, .inline { flex-wrap: wrap }
+.choices button, input[type=number] { border-radius: 10px; height: 38px; font-weight: 700; font-size: 14px; padding: 0 13px; border: 1px solid #dce4ef; color: #536580 }
+.choices button:hover { border-color: var(--blue) }
+.choices [aria-pressed=true] { border-color: #9ab7fa; background: var(--pale); color: #2456db }
+input[type=number] { width: 84px }
+input { margin: 0 }
+.slider { display: block }
+.slider b { color: var(--blue); font-size: 14px }
+input[type=range] { margin-top: 10px; display: block; width: 100%; cursor: pointer }
+.toggle input { appearance: none; width: 42px; border-radius: 15px; background: #d3ddeb; padding: 3px; cursor: pointer; flex: none }
+.toggle input:checked { background: var(--blue) }
+.toggle input::before { content: ''; width: 18px; height: 18px; background: white; border-radius: 50%; display: block; transition: transform .2s }
+.toggle input:checked::before { transform: translateX(18px) }
+.summary { font-size: 14px; border-top: 1px solid var(--line); padding-top: 18px }
+.summary button { flex: none }
+body:has(dialog[open]), body:has(.expanded) { overflow: hidden }
+dialog { width: min(478px, 95vw); max-height: 92dvh; padding: 0; color: inherit; margin: auto; overscroll-behavior: contain }
+dialog::backdrop { background: #14264669; backdrop-filter: blur(4px) }
+dialog .section-title { margin-bottom: 24px }
+dialog h2 { font-size: 22px }
+dialog .primary { margin-top: 26px }
+.results { text-align: center; max-width: 520px }
+.results > svg.lucide { width: 52px; height: 52px; color: #eea032 }
+.results h1 { justify-content: center; margin: 16px 0 }
+.results strong { font-size: 36px; color: var(--blue); font-weight: 800 }
+.results small { font-size: 20px; color: var(--muted) }
+.results .metrics { margin: 22px 0 }
+.results .summary { margin-bottom: 12px }
+.results button { margin-top: 10px }
+.history h1 { margin: 0 }
+.history .choices { margin: 24px 0 }
+.history .metrics { grid-template-columns: repeat(4, 1fr); margin-bottom: 28px }
+.history .metrics div { display: grid }
+.history dd { font-size: 23px }
+.erase { font-size: 13px; color: var(--muted) }
+.erase:hover { color: #ce373e }
+.empty { text-align: center; padding: 52px 0; color: var(--muted) }
+.empty h2 { justify-content: center; margin-bottom: 20px }
+.empty button { max-width: 250px }
+.weak { margin-bottom: 22px }
+.weak h2 { margin-bottom: 10px }
+.weak > span { padding: 7px 10px; font-size: 13px; background: #f4f7fc; margin: 4px; border-radius: 8px }
+.scroll { overflow-x: auto }
+table { width: 100%; white-space: nowrap; border-collapse: collapse; text-align: left; font-size: 14px }
+th { color: var(--muted); font-weight: 650; font-size: 13px; background: #f4f7fc }
+th, td { padding: 12px 10px }
+td { border-bottom: 1px solid var(--line) }
+td .fi, .weak .fi { font-size: 20px; box-shadow: 0 0 1px #38466488; vertical-align: middle }
+td svg.lucide { vertical-align: middle; margin-right: 7px; width: 16px; height: 16px }
+.history .secondary { margin-top: 20px }
+[role=alert] { text-align: center; background: #fff3cc; padding: 5px }
+@media (max-height: 800px) {
+  :root { --header: 68px; --space: 18px; --gap: 16px }
+  .prompt, .session { padding: 18px 22px }
+  .session { gap: 10px }
+  .session .section-title { padding-bottom: 8px }
+  .metrics { gap: 8px }
+  .answer { margin-bottom: 16px }
+  .board { min-height: 602px }
 }
-.online-leave:hover {
-  background: rgba(226, 85, 99, 0.15);
-  border-color: var(--bad);
+@media (max-width: 1050px) {
+  nav button { padding: 10px 12px }
+  .board { grid-template-columns: 266px 1fr }
+  .prompt, .session { padding: 17px }
+  .tools { gap: 0 }
+  .tools i { margin: 0 3px }
+  .compass { width: 65px }
+  .gestures { font-size: 11px; gap: 5px }
+  .setup { grid-template-columns: 1fr 1fr }
 }
-.waiting-pill {
-  background: rgba(15, 23, 42, 0.85);
-  backdrop-filter: blur(4px);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 5px 12px;
-  font-size: 0.82rem;
-  color: var(--muted);
-  text-align: center;
+@media (pointer: coarse) {
+  .gestures { display: none }
+  .pinch { display: flex; gap: 5px; font-size: 12px }
 }
-
-.live-scoreboard {
-  background: rgba(15, 23, 42, 0.85);
-  backdrop-filter: blur(4px);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 12px;
-  overflow-y: auto;
-  min-height: 0;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+@media (max-width: 850px) {
+  :root { --header: 106px; --space: 14px; --gap: 12px }
+  .bar { grid-template-columns: 1fr auto; grid-template-rows: 55px auto }
+  .logo { font-size: 22px }
+  .logo img { width: 32px }
+  nav { grid-row: 2; grid-column: 1/-1; justify-content: center; gap: 3px; margin-bottom: 8px }
+  nav button { flex: 1; padding: 9px 5px; font-size: 13px; gap: 6px }
+  nav svg.lucide { width: 17px; height: 17px }
+  .board { height: auto; min-height: 0; max-height: none; display: flex; flex-direction: column }
+  .card, .atlas { border-radius: 17px }
+  .prompt { display: grid; grid-template-columns: 32% 1fr; grid-template-rows: auto 1fr auto; gap: 6px 12px; padding: 14px; min-height: 172px }
+  .art { grid-column: 1; grid-row: 1/4; margin: 0 -12px; min-height: 0 }
+  .stamp { width: min(77cqw, 106cqh); padding: 6% }
+  .postmark { right: 0; top: calc(50% - min(33cqw, 46cqh)) }
+  .answer, .actions, .roundline { grid-column: 2 }
+  .answer { text-align: left; align-self: center; margin: 0 }
+  .badge { padding: 6px 9px; font-size: 12px }
+  .timer { font-size: 12px }
+  .answer h1, .country { justify-content: start; font-size: 19px; margin: 0 }
+  .answer p, .status { font-size: 12px; margin: 3px 0 0 }
+  .actions button { min-height: 36px; font-size: 13px; padding: 7px 10px; border-radius: 10px }
+  .atlas { order: 2; height: clamp(322px, calc(100dvh - 352px), 820px) }
+  .atlas.expanded { height: 100dvh }
+  .session { order: 3; gap: 10px }
+  .metrics { grid-template-columns: 1fr 1fr; gap: 8px 18px }
+  .session .section-title { padding-bottom: 7px }
+  .session h2 { font-size: 16px }
+  dt, dd { font-size: 13px }
+  dt { gap: 5px }
+  dt svg.lucide { width: 16px; height: 16px }
+  .zoom, .corner { right: 12px; gap: 7px }
+  .corner, .region, .map-flag { top: 12px }
+  .map-flag { left: 12px; padding: 6px }
+  .region { left: 12px; padding: 0 9px; font-size: 12px; gap: 6px }
+  .tool, .zoom .tool button { min-height: 37px; min-width: 37px }
+  .zoom { bottom: 12px }
+  .compass { left: 7px; bottom: 7px; width: 60px }
+  .pinch { bottom: 18px }
+  .gestures { display: none }
+  .setup { grid-template-columns: 1fr }
+  .results .metrics div { display: grid; justify-items: start }
+  .history .metrics { grid-template-columns: 1fr 1fr }
 }
-.live-scoreboard h4 { margin: 0 0 8px; }
-.standing-list, .final-standings { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
-.standing-row {
-  display: flex; align-items: center; gap: 8px;
-  padding: 6px 8px; border-radius: 6px; border: 1px solid transparent;
+@media (max-width: 540px) {
+  .corner .region { padding: 0 }
+  .corner .region span, .corner .region svg:last-child { display: none }
+  :root { --space: 10px; --gap: 10px }
+  nav button { font-size: 12px; gap: 5px }
+  .atlas:not(.expanded) { height: clamp(324px, calc(100dvh - 535px), 112vw) }
+  .session .metrics { gap: 9px }
+  .mini { flex-wrap: wrap; justify-content: center }
+  .metrics div { display: grid; gap: 3px }
+  .country { font-size: 16px }
+  .answer h1 { font-size: 18px }
+  .water { font-size: 14px }
+  .choices { gap: 6px }
+  .choices button { font-size: 13px; padding: 0 10px }
+  .page h1 { font-size: 22px }
+  .erase { max-width: 100px }
 }
-.standing-row.self { background: var(--panel-2); }
-.standing-row.answered .standing-nick::after { content: ' ✓'; color: var(--ok); }
-.standing-row.winner { background: rgba(63, 178, 127, 0.15); border-color: var(--ok); }
-.rank { flex: 0 0 auto; width: 1.4em; color: var(--muted); font-variant-numeric: tabular-nums; }
-/* Fixed 4:3 chip so non-rectangular flags (e.g. Nepal) sit in a frame and align
-   with rectangular ones instead of rendering as a tiny floating shape. */
-.standing-flag {
-  flex: 0 0 auto;
-  width: 1.6rem; height: 1.2rem;
-  border-radius: 3px;
-  background-color: rgba(255, 255, 255, 0.06);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+@media (max-width: 365px) {
+  nav svg.lucide { display: none }
+  .prompt { padding: 10px; gap: 6px }
+  .badge { font-size: 11px; gap: 4px }
+  .badge svg { display: none }
+  .choices button { padding: 0 8px }
 }
-.standing-name { flex: 1; min-width: 0; font-weight: 600; display: flex; align-items: center; gap: 6px; }
-.standing-nick { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.standing-score { flex: 0 0 auto; font-variant-numeric: tabular-nums; font-weight: 700; }
-.standing-kick {
-  flex: 0 0 auto; width: 1.4rem; height: 1.4rem; padding: 0;
-  display: flex; align-items: center; justify-content: center;
-  border: 1px solid rgba(226, 85, 99, 0.5); border-radius: 6px;
-  background: transparent; color: #fec2c8; cursor: pointer; font-size: 0.8rem; line-height: 1;
+@media (prefers-reduced-motion: reduce) {
+  *, *::before { transition: none !important; animation: none !important }
 }
-.standing-kick:hover { background: rgba(226, 85, 99, 0.15); }
-.standing-detail { font-size: 0.85rem; }
-.round-delta { flex: 0 0 auto; font-variant-numeric: tabular-nums; font-weight: 700; font-size: 0.9rem; }
-.round-delta.ok { color: var(--ok); }
-.round-delta.bad { color: var(--bad); }
-.round-crown { flex: 0 0 auto; font-size: 0.9rem; line-height: 1; }
-/* Round countdown floated center-top so the time to the next round reads big
-   and prominent, separate from the right-hand HUD. Sits below the feedback
-   banner (top: 72px), which is shown over the same intermission, so the two
-   stack instead of overlapping. */
-.round-timer {
-  position: fixed;
-  top: 140px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 6;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 24px;
-  background: rgba(15, 23, 42, 0.9);
-  backdrop-filter: blur(6px);
-  border: 1px solid var(--accent);
-  border-radius: 999px;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45), 0 0 18px rgba(110, 168, 254, 0.25);
+@media (max-width: 700px) {
+  .history table, .history tbody { display: block }
+  .history thead { position: absolute; clip-path: inset(50%); height: 1px; overflow: hidden }
+  .history tr {
+    display: grid;
+    grid-template-columns: 35px minmax(0, 1fr) auto;
+    border-top: 1px solid var(--line);
+    padding: 14px 0;
+    gap: 5px;
+  }
+  .history td { border: none; padding: 0; overflow-wrap: anywhere; white-space: normal }
+  .history td:first-child { grid-row: 1/4; grid-column: 1 }
+  .history td:nth-child(2) { grid-row: 1; grid-column: 2; font-weight: 800 }
+  .history td:nth-child(3), .history td:nth-child(5) { grid-column: 2/-1; color: var(--muted); font-size: 13px }
+  .history td:nth-child(4) { grid-column: 3; grid-row: 1; font-variant-numeric: tabular-nums }
+  .history td:nth-child(5) { font-size: 11px }
+  .history td svg.lucide { margin-right: 4px }
+  .history .metrics div { display: grid; gap: 3px }
+  .atlas:not(.expanded) .zoom, .atlas:not(.expanded) .zoom .tool { display: flex; flex-direction: row }
+  .atlas:not(.expanded) .zoom .tool button { border-radius: 12px 0 0 12px }
+  .atlas:not(.expanded) .zoom .tool button + button { border-radius: 0 12px 12px 0; border-top: 0; border-left: 1px solid var(--line) }
+  .atlas:not(.expanded) .pinch { display: none }
+  .atlas:not(.expanded) { min-height: calc(51vw + 118px) }
+  .expanded .compass { display: none }
+  .expanded .mini { left: 12px; bottom: 12px; transform: none; max-width: calc(100% - 78px) }
 }
-.round-timer-label { color: var(--muted); font-size: 0.9rem; font-weight: 600; }
-.round-timer-secs {
-  color: var(--accent);
-  font-size: 1.25rem;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-
-/* results */
-.match-results { max-width: 560px; margin: 0 auto; }
-.results-actions { display: flex; gap: 10px; margin-top: 16px; }
-
-/* Connection banner floats top-center over the map so a mid-race drop is seen. */
-.conn-status {
-  position: fixed;
-  left: 50%;
-  top: 120px;
-  transform: translateX(-50%);
-  z-index: 7;
-  text-align: center;
-  padding: 6px 14px;
-  border-radius: 8px;
-  font-size: 0.85rem;
-  color: var(--muted);
-  background: rgba(15, 23, 42, 0.85);
-  backdrop-filter: blur(4px);
-  border: 1px solid var(--border);
-}
-.conn-status.warn { color: #fec2c8; border-color: var(--bad); }
-
-@media (max-width: 760px) {
-  .online-columns { grid-template-columns: 1fr; }
-}
-@media (max-width: 560px) {
-  .online-hud { width: 160px; top: 64px; }
-  .online-hud-round { padding: 6px 10px; }
-  /* The round pill + Leave button don't fit side by side in the narrow mobile
-     HUD, so the Leave button was clipping off the right edge. Let the row wrap —
-     the pill stays on top and Leave drops below it, right-aligned. */
-  .online-hud-top { flex-wrap: wrap; justify-content: flex-end; row-gap: 6px; }
+@media (max-width: 365px) {
+  .postmark { right: 6%; top: calc(50% - 38cqw) }
+  .country { font-size: 14px }
 }

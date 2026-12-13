@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 230" fill="none" stroke="#dee9f9" stroke-width="1"><defs><linearGradient id="a" x2="0" y2="100%"><stop stop-color="white" stop-opacity="0"/><stop offset=".35" stop-color="white"/><stop offset=".65" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></linearGradient><mask id="f"><path fill="url(#a)" d="M0 0H320V230H0Z"/></mask></defs><g mask="url(#f)"><g id="c"><path transform="translate(0 0)" d="M24 12C20 52 96 10 101 73S7 84 54 145S0 217 -20 195"/>
+<path transform="translate(-6 5)" d="M24 12C20 52 96 10 101 73S7 84 54 145S0 217 -20 195"/>
+<path transform="translate(-12 10)" d="M24 12C20 52 96 10 101 73S7 84 54 145S0 217 -20 195"/>
+<path transform="translate(-18 15)" d="M24 12C20 52 96 10 101 73S7 84 54 145S0 217 -20 195"/>
+<path transform="translate(-24 20)" d="M24 12C20 52 96 10 101 73S7 84 54 145S0 217 -20 195"/>
+<path transform="translate(-30 25)" d="M24 12C20 52 96 10 101 73S7 84 54 145S0 217 -20 195"/>
+<path transform="translate(-36 30)" d="M24 12C20 52 96 10 101 73S7 84 54 145S0 217 -20 195"/>
+<path transform="translate(-42 35)" d="M24 12C20 52 96 10 101 73S7 84 54 145S0 217 -20 195"/>
+<path transform="translate(-48 40)" d="M24 12C20 52 96 10 101 73S7 84 54 145S0 217 -20 195"/>
+<path transform="translate(-54 45)" d="M24 12C20 52 96 10 101 73S7 84 54 145S0 217 -20 195"/>
+<path transform="translate(-60 50)" d="M24 12C20 52 96 10 101 73S7 84 54 145S0 217 -20 195"/></g><use href="#c" transform="rotate(180 160 115)"/></g></svg>

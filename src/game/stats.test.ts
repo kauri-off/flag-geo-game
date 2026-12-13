@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { statsFromRounds, statsFromSession, formatTime, formatAccuracy } from './stats';
+import { statsFromRounds, formatTime, formatAccuracy } from './stats';
 import type { RoundRecord } from './types';
 
 const round = (correct: boolean, timeMs: number): RoundRecord => ({
@@ -33,15 +33,6 @@ describe('statsFromRounds', () => {
     expect(s.accuracy).toBeCloseTo(2 / 3);
     expect(s.avgTimeMs).toBe(3000);
     expect(s.bestTimeMs).toBe(2000);
-  });
-});
-
-describe('statsFromSession', () => {
-  it('mirrors the session counters', () => {
-    const s = statsFromSession({ rounds: 4, correct: 3, times: [1000, 2000, 3000] });
-    expect(s.accuracy).toBe(0.75);
-    expect(s.avgTimeMs).toBe(2000);
-    expect(s.bestTimeMs).toBe(1000);
   });
 });
 
