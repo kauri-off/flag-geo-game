@@ -8,7 +8,7 @@ const midpoint = (a: Point, b: Point) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) /
 
 export function useCamera(snap: number, pick: (id: string) => void, expanded: boolean) {
   const svg = useRef<SVGSVGElement>(null);
-  const [size, setSize] = useState({ w: width, h: height });
+  const [size, setSize] = useState({ w: 0, h: 0 });
   const [camera, setCamera] = useState(origin);
   const [hover, setHover] = useState<string | null>(null);
   const live = useRef(origin);
@@ -16,7 +16,7 @@ export function useCamera(snap: number, pick: (id: string) => void, expanded: bo
   const motion = useRef(0);
   const fingers = useRef(new Map<number, Point>());
   const tap = useRef<{ start: Point; id: string | null } | null>(null);
-  const fit = Math.min(size.w / width, size.h / height);
+  const fit = Math.min(size.w / width, size.h / height) || 1;
   const scale = fit * camera.zoom;
 
   const move = useCallback((view: Camera) => {
@@ -34,6 +34,7 @@ export function useCamera(snap: number, pick: (id: string) => void, expanded: bo
     stop();
     destination.current = to;
     const from = live.current;
+    if (from.x === to.x && from.y === to.y && from.zoom === to.zoom) return;
     const start = performance.now();
     const dx = to.x - from.x - Math.round((to.x - from.x) / width) * width;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return move(to);
@@ -89,7 +90,7 @@ export function useCamera(snap: number, pick: (id: string) => void, expanded: bo
     const id = (event.target as SVGElement).dataset.id;
     const view = live.current;
     return hitTest(id, {
-      x: ((view.x + point.x / view.zoom) % width + width) % width,
+      x: view.x + point.x / view.zoom,
       y: view.y + point.y / view.zoom,
     }, fit * view.zoom, snap);
   }

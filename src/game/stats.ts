@@ -1,14 +1,19 @@
 import type { Stats } from './types';
 
 export function statsFromRounds(rounds: { correct: boolean; timeMs: number }[]): Stats {
-  const correctRounds = rounds.filter((r) => r.correct);
-  const times = correctRounds.map((r) => r.timeMs);
+  let correct = 0, total = 0, best = Infinity;
+  for (const round of rounds) {
+    if (!round.correct) continue;
+    correct++;
+    total += round.timeMs;
+    best = Math.min(best, round.timeMs);
+  }
   return {
     rounds: rounds.length,
-    correct: correctRounds.length,
-    accuracy: rounds.length ? correctRounds.length / rounds.length : 0,
-    avgTimeMs: times.length ? times.reduce((a, b) => a + b, 0) / times.length : null,
-    bestTimeMs: times.length ? Math.min(...times) : null,
+    correct,
+    accuracy: rounds.length ? correct / rounds.length : 0,
+    avgTimeMs: correct ? total / correct : null,
+    bestTimeMs: correct ? best : null,
   };
 }
 

@@ -3,10 +3,11 @@ import { ChevronDown, Earth, Expand, LocateFixed, Maximize, Minimize, Minus, Mou
 import type { RoundView } from '../game/engine';
 import { countryName, type Language } from '../i18n';
 import { copy } from '../i18n/ui';
-import { byId, color, grid, project, shapes, width } from '../map/world';
+import { byId, grid, shapes, units, water, width } from '../map/world';
 import { focus, origin, type Point } from '../map/camera';
 import { captions, layoutLabels, overlaps, type Box, type Label } from '../map/labels';
 import { useCamera } from '../map/useCamera';
+import { CountryFlag } from './CountryFlag';
 
 interface Props {
   lang: Language;
@@ -23,35 +24,69 @@ interface Props {
   onFilters?: () => void;
 }
 
-const Land = memo(function Land() {
-  return <g className="land">
-    {shapes.map(shape => <path key={shape.id} d={shape.d} fill={color(shape.id)}
-      data-id={shape.id} vectorEffect="non-scaling-stroke" />)}
+const land = shapes.map(shape => ({
+  bounds: shape.bounds,
+  path: <path key={shape.id} d={shape.d} fill={shape.fill} data-id={shape.id}/>,
+}));
+
+const Land = memo(function Land({ left, right, top, bottom }: {
+  left: number; right: number; top: number; bottom: number;
+}) {
+  return land.map(({ bounds: [west, north, east, south], path }) =>
+    east >= left && west <= right && north <= bottom && south >= top ? path : null);
+});
+
+const tile = 64;
+const lower = (n: number) => Math.floor(n / tile) * tile;
+const upper = (n: number) => Math.ceil(n / tile) * tile;
+
+const Water = memo(function Water({ lang }: { lang: Language }) {
+  return <g className="water">
+    {water.map(({ name, x, y }) =>
+      <text key={x} x={x} y={y}>{copy[lang][name].split(' ').map((line, i) =>
+        <tspan key={i} x={x} dy={i ? 14 : 0}>{line}</tspan>)}</text>)}
   </g>;
 });
 
-const oceans = [
-  ['Pacific', -142, -5], ['Atlantic', -38, 24], ['Indian', 81, -20], ['Pacific', 162, 15],
-] as const;
+const Caption = memo(function Caption({ lines }: { lines: string[] }) {
+  return <text y={-(lines.length - 1) * 7}>
+    {lines.map((line, i) => <tspan key={i} x={0} dy={i ? 14 : 0}>{i ? ' ' + line : line}</tspan>)}
+  </text>;
+});
 
-function Water({ lang }: { lang: Language }) {
-  return <g className="water">
-    {oceans.map(([name, lon, lat]) => {
-      const [x, y] = project(lon, lat);
-      return <text key={lon} x={x} y={y}>{copy[lang][name].split(' ').map((line, i) =>
-        <tspan key={i} x={x} dy={i ? 14 : 0}>{line}</tspan>)}</text>;
-    })}
+const MapLabel = memo(function MapLabel({ id, x, y, lines, markerX, markerY, hidden }: {
+  id: string; x: number; y: number; lines: string[];
+  markerX?: number; markerY?: number; hidden: boolean;
+}) {
+  return <g data-country={id} transform={`translate(${x} ${y})`} visibility={hidden ? 'hidden' : undefined}>
+    {markerX !== undefined && <circle cx={markerX} cy={markerY} r={2.6}/>}
+    <Caption lines={lines}/>
   </g>;
-}
+});
 
-function MapLabel({ label, hidden }: { label: Label; hidden?: boolean }) {
-  const { id, x, y, lines, marker } = label;
-  return <g data-country={id} visibility={hidden ? 'hidden' : undefined}>
-    {marker && <circle cx={marker.x} cy={marker.y} r={2.6}/>}
-    <text x={x} y={y - (lines.length - 1) * 7}>
-      {lines.map((line, i) => <tspan key={i} x={x} dy={i ? 14 : 0}>{i ? ' ' + line : line}</tspan>)}
-    </text>
-  </g>;
+const roundPixel = (n: number) => Math.round(n * 1000) / 1000;
+
+const labelFont = '800 12px "Manrope Variable", sans-serif';
+const measured = new Map<Language, ReturnType<typeof captions>>();
+
+function useCaptions(lang: Language) {
+  const [ready, setReady] = useState<Language | null>(null);
+  useEffect(() => {
+    if (measured.has(lang)) return;
+    let current = true;
+    document.fonts.ready.then(() => { if (current) setReady(lang); });
+    return () => { current = false; };
+  }, [lang]);
+  return useMemo(() => {
+    const cached = measured.get(lang);
+    if (cached) return cached;
+    const loaded = ready === lang || document.fonts.check(labelFont, lang === 'ru' ? 'Я' : 'A');
+    const ctx = document.createElement('canvas').getContext('2d')!;
+    ctx.font = loaded ? labelFont : '800 12px sans-serif';
+    const names = captions(lang, text => ctx.measureText(text).width);
+    if (loaded) measured.set(lang, names);
+    return names;
+  }, [lang, ready]);
 }
 
 function Names({ lang, scale, priority, hover, camera, size, offsets, hasAction }: {
@@ -61,43 +96,45 @@ function Names({ lang, scale, priority, hover, camera, size, offsets, hasAction 
   camera: Point; size: { w: number; h: number }; offsets: number[];
 }) {
   const layer = useRef<SVGGElement>(null);
-  const [obstacles, setObstacles] = useState<Box[]>([]);
+  const [obstacles, setObstacles] = useState<Box[] | null>(null);
   useLayoutEffect(() => {
     const svg = layer.current!.ownerSVGElement!;
     const controls = Array.from(svg.parentElement!.children).filter(node => node !== svg);
     const measure = () => {
       const bounds = svg.getBoundingClientRect();
-      setObstacles(controls.flatMap(node => {
+      const boxes = controls.flatMap(node => {
         const { left, top, width, height } = node.getBoundingClientRect();
         if (!width || !height) return [];
         return [{
           x: left - bounds.left + width / 2, y: top - bounds.top + height / 2,
           halfWidth: width / 2 + 3, halfHeight: height / 2 + 3,
         }];
-      }));
+      });
+      setObstacles(old => old && old.length === boxes.length && old.every((box, i) =>
+        box.x === boxes[i].x && box.y === boxes[i].y && box.halfWidth === boxes[i].halfWidth &&
+        box.halfHeight === boxes[i].halfHeight) ? old : boxes);
     };
     measure();
     const observer = new ResizeObserver(measure);
     controls.forEach(node => observer.observe(node));
     return () => observer.disconnect();
   }, [size, hasAction]);
-  const [fontReady, setFontReady] = useState<Language | null>(null);
-  useEffect(() => {
-    let current = true;
-    document.fonts.ready.then(() => { if (current) setFontReady(lang); });
-    return () => { current = false; };
-  }, [lang]);
-  const names = useMemo(() => {
-    const ctx = document.createElement('canvas').getContext('2d')!;
-    ctx.font = fontReady === lang ? '800 12px "Manrope Variable", sans-serif' : '800 12px sans-serif';
-    return captions(lang, text => ctx.measureText(text).width);
-  }, [lang, fontReady]);
-  const layout = useMemo(() => layoutLabels(names, { center: camera, scale, size, offsets, obstacles }, priority),
+  const names = useCaptions(lang);
+  const layout = useMemo(() => obstacles && layoutLabels(names, { center: camera, scale, size, offsets, obstacles }, priority),
     [names, camera, scale, size, offsets, obstacles, priority]);
+  if (!layout) return <g ref={layer}/>;
   const extra = layout.hoverLabel(hover);
-  return <g ref={layer} className="names" fontSize={12} strokeWidth={3}>
-    {layout.placed.map(label => <MapLabel key={label.id} label={label} hidden={!!extra && overlaps(label, extra)}/>)}
-    {extra && <MapLabel label={extra}/>}
+  const dx = size.w / 2 - camera.x * scale;
+  const dy = size.h / 2 - camera.y * scale;
+  function render(label: Label) {
+    const { id, x, y, lines, marker } = label;
+    return <MapLabel key={id} id={id} lines={lines} x={roundPixel(x - dx)} y={roundPixel(y - dy)}
+      markerX={marker ? roundPixel(marker.x - x) : undefined} markerY={marker ? roundPixel(marker.y - y) : undefined}
+      hidden={!!extra && label !== extra && overlaps(label, extra)}/>;
+  }
+  return <g ref={layer} className="names" fontSize={12} strokeWidth={3} transform={`translate(${dx} ${dy})`}>
+    {layout.placed.map(render)}
+    {extra && render(extra)}
   </g>;
 }
 
@@ -114,17 +151,15 @@ function Compass() {
   </svg>;
 }
 
-export function WorldMap({ round, lang, snap, reset, labels, region, locate, onConfirm, onNext, onPick, onLabels, onFilters }: Props) {
+export function WorldMap(props: Props) {
+  const { round, lang, snap, reset, labels, locate, onPick } = props;
   const t = copy[lang];
   const [expanded, setExpanded] = useState(false);
   const { svg, camera, scale, size, hover, fly, zoom, events } = useCamera(snap, onPick, expanded);
   const last = useRef({ locate, number: round.number });
   const result = round.result;
-  function showAnswer() {
-    if (result) fly(focus(byId.get(result.targetId)!), 600);
-  }
   useLayoutEffect(() => {
-    if (last.current.locate !== locate) showAnswer();
+    if (last.current.locate !== locate && result) fly(focus(byId.get(result.targetId)!), 600);
     else if (last.current.number !== round.number && reset) fly(origin);
     last.current = { locate, number: round.number };
   });
@@ -147,39 +182,56 @@ export function WorldMap({ round, lang, snap, reset, labels, region, locate, onC
   if (round.selection) marks.set(round.selection, result ? result.correct ? 'correct' : 'incorrect' : 'selected');
   if (result) marks.set(result.targetId, 'correct');
   const offsets = useMemo(() => {
+    if (!size.w) return [];
     const visible = size.w / (2 * scale);
     if (camera.x - visible < -0.5 && camera.x < width / 2 - 0.1) return [-width, 0];
     if (camera.x + visible > width + 0.5 && camera.x > width / 2 + 0.1) return [0, width];
     return [0];
   }, [camera.x, scale, size.w]);
-  const expandLabel = expanded ? t.shrink : t.expand;
-  const regionButton = onFilters && <button className="tool region" onClick={onFilters} title={t.filters} aria-label={region}>
-    <Earth size={18}/><span>{region}</span><ChevronDown size={16}/>
-  </button>;
-
+  const halfWidth = (size.w / 2 + 1) / scale;
+  const halfHeight = (size.h / 2 + 1) / scale;
   return <section className={'atlas' + (expanded ? ' expanded' : '')} aria-label={t.map}>
     <svg ref={svg} className={'world' + (hover && !result ? ' pointing' : '')} {...events}>
       <g transform={`translate(${size.w / 2} ${size.h / 2}) scale(${scale}) translate(${-camera.x} ${-camera.y})`}>
         {offsets.map(offset => <g key={offset} transform={`translate(${offset} 0)`}>
           <path className="grid" d={grid} vectorEffect="non-scaling-stroke"/>
-          <Land />
+          <g className="land" transform={`scale(${1 / units})`} strokeWidth={0.85 * units / scale}>
+            <Land left={lower(camera.x - offset - halfWidth)} right={upper(camera.x - offset + halfWidth)}
+              top={lower(camera.y - halfHeight)} bottom={upper(camera.y + halfHeight)}/>
+          </g>
           {camera.zoom < 2 && (!labels || scale < 1.5) && <Water lang={lang}/>}
           {[...marks].map(([id, state]) => {
             const shape = byId.get(id)!;
             return <g key={id} className={'mark ' + state}>
-              <path d={shape.d} vectorEffect="non-scaling-stroke"/>
+              <path d={shape.d} transform={`scale(${1 / units})`} vectorEffect="non-scaling-stroke"/>
               {Math.max(shape.w, shape.h) * scale < 18 &&
                 <circle cx={shape.x} cy={shape.y} r={7 / scale} vectorEffect="non-scaling-stroke"/>}
             </g>;
           })}
         </g>)}
       </g>
-      {labels && <Names lang={lang} scale={scale} hover={hover} priority={result?.targetId ?? round.selection}
+      {labels && size.w > 0 && <Names lang={lang} scale={scale} hover={hover} priority={result?.targetId ?? round.selection}
         camera={camera} size={size} offsets={offsets} hasAction={expanded && !!(result || round.selection)}/>}
     </svg>
-    {expanded ? <button className="tool map-flag" disabled={!result} onClick={showAnswer}
+    <MapControls {...props} expanded={expanded} setExpanded={setExpanded} zoom={zoom} fly={fly}/>
+  </section>;
+}
+
+const MapControls = memo(function MapControls({ lang, round, labels, region, expanded, setExpanded, zoom, fly,
+  onConfirm, onNext, onLabels, onFilters }: Props & Pick<ReturnType<typeof useCamera>, 'zoom' | 'fly'> & {
+    expanded: boolean; setExpanded: (expanded: boolean) => void;
+  }) {
+  const t = copy[lang];
+  const result = round.result;
+  const expandLabel = expanded ? t.shrink : t.expand;
+  const regionButton = onFilters && <button className="tool region" onClick={onFilters} title={t.filters} aria-label={region}>
+    <Earth size={18}/><span>{region}</span><ChevronDown size={16}/>
+  </button>;
+
+  return <>
+    {expanded ? <button className="tool map-flag" disabled={!result} onClick={() => result && fly(focus(byId.get(result.targetId)!), 600)}
       aria-label={result ? t.locate : t.flag} title={result ? t.locate : undefined}>
-      <span className={'fi fi-' + round.flag.toLowerCase()} role="img" aria-label={t.flag}/>
+      <CountryFlag code={round.flag} label={t.flag}/>
     </button> : regionButton}
     <div className="corner">
       {expanded && regionButton}
@@ -203,5 +255,5 @@ export function WorldMap({ round, lang, snap, reset, labels, region, locate, onC
       {result ? <button className="primary" onClick={onNext}>{t.next}</button> :
         <button className="primary" onClick={onConfirm}>{t.confirm}</button>}
     </div>}
-  </section>;
-}
+  </>;
+});

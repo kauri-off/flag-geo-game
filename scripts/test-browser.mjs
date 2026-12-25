@@ -1,11 +1,9 @@
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
-import { chromium } from 'playwright-core';
-import { preview } from 'vite';
+import countries from '../src/data/countries.json' with { type: 'json' };
+import { launchBrowser, serve } from './browser.mjs';
 
-const executablePath = process.env.CHROME_PATH || ['/usr/bin/chromium', '/usr/bin/google-chrome'].find(existsSync);
-const server = await preview({ preview: { host: '127.0.0.1', port: 0, open: false } });
-const url = 'http://127.0.0.1:' + server.httpServer.address().port;
+const server = await serve();
+const { url } = server;
 const errors = [];
 let browser;
 
@@ -23,6 +21,73 @@ async function open(options) {
 }
 
 const button = (page, name) => page.getByRole('button', { name, exact: true });
+
+async function checkOfflineHistory() {
+  const page = await open({ viewport: { width: 1280, height: 720 } });
+  await page.evaluate(countries => {
+    const rounds = countries.map(({ id, alpha2 }, i) => ({
+      id, flagAlpha2: alpha2.toLowerCase(), targetId: id, guessId: id, correct: true,
+      kind: i % 2 ? 'practice' : 'challenge', timeMs: 1250, date: 1700000000000 - i * 1000,
+    }));
+    localStorage.setItem('flag-geo-history', JSON.stringify({ state: { rounds } }));
+  }, countries);
+  await page.reload();
+  await page.locator('.world').waitFor();
+  await page.context().setOffline(true);
+  await button(page, 'History').click();
+  for (let i = 50; i < countries.length; i += 50) await button(page, 'Show more').click();
+  const flags = page.locator('tbody .fi');
+  assert.equal(await flags.count(), countries.length);
+  const decoded = await flags.evaluateAll(async nodes => {
+    const codes = [];
+    for (const node of nodes) {
+      const url = getComputedStyle(node).backgroundImage.slice(5, -2);
+      if (!url.startsWith('data:image/svg+xml,')) throw new Error('Missing artwork for ' + node.className);
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      codes.push(node.classList[1].slice(3).toUpperCase());
+    }
+    return codes;
+  });
+  assert.deepEqual(decoded, countries.map(c => c.alpha2));
+  await button(page, 'Language').click();
+  await page.getByText('Франция', { exact: true }).first().waitFor();
+  for (const width of [1280, 701, 390, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    await flags.last().scrollIntoViewIfNeeded();
+    assert(await page.evaluate(() => {
+      const scroll = document.querySelector('.scroll');
+      return document.documentElement.scrollWidth <= innerWidth && scroll.scrollWidth <= scroll.clientWidth;
+    }), 'History fits at ' + width);
+  }
+  await button(page.locator('.choices'), 'Тренировка').click();
+  assert.equal(await flags.count(), 50);
+  await button(page, 'Показать ещё').click();
+  assert.equal(await flags.count(), 100);
+  await page.close();
+}
+
+async function checkPinch(page) {
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    const box = await page.locator('.world').boundingBox();
+    const scale = () => page.locator('.world > g').first().evaluate(g => g.getCTM().a);
+    const start = await scale();
+    const points = distance => [-1, 1].map((side, id) => ({
+      x: box.x + box.width / 2 + side * distance, y: box.y + box.height / 2, id,
+    }));
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points(30) });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: points(80) });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    assert(await scale() > start * 2);
+    assert.equal(await page.locator('.status').count(), 0);
+    await button(page, 'Reset view').tap();
+    assert.equal(await scale(), start);
+  } finally {
+    await cdp.detach();
+  }
+}
 
 async function checkExpandedFlag(page, minWidth) {
   const flag = page.locator('.expanded .map-flag .fi');
@@ -99,7 +164,7 @@ const select = async (page, id, touch = false) => {
 };
 
 try {
-  browser = await chromium.launch({ executablePath });
+  browser = await launchBrowser();
   const page = await open({ viewport: { width: 1280, height: 720 } });
   await page.evaluate(() => {
     const difficulty = { size: 'large', continents: ['Oceania'] };
@@ -207,6 +272,7 @@ try {
   await button(mobile, 'Expand map').tap();
   await mobile.locator('.expanded .world').waitFor();
   await checkExpandedFlag(mobile, 140);
+  await checkPinch(mobile);
   const flag = mobile.locator('.map-flag');
   assert(await flag.isDisabled());
   await select(mobile, '36', true);
@@ -238,8 +304,10 @@ try {
     assert.match(await mobile.locator('.stamp .fi').evaluate(el => getComputedStyle(el).backgroundImage), /^url\("data:image/);
     await button(mobile, 'Skip').tap();
   }
+  await mobile.close();
+  await checkOfflineHistory();
   assert.deepEqual(errors, []);
-  console.log('Passed desktop, challenge, legacy storage, mobile, timer and offline checks');
+  console.log(`Passed desktop, challenge, storage, mobile, timer and all ${countries.length} offline flags`);
 } finally {
   await browser?.close();
   await server.close();

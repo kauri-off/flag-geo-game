@@ -1,6 +1,6 @@
 # Flag Geo
 
-Find the country that matches the flag on an interactive world map. The game runs in English or Russian. The production build includes the map, flags, fonts and translations. Play continues without a connection once the page loads.
+Find the country that matches the flag on an interactive world map. The game runs in English or Russian. The production build includes the map, flags, fonts and translations. Play continues without a connection once the page loads. The browser needs native gzip support through `DecompressionStream`.
 
 ## Play
 
@@ -29,20 +29,21 @@ npm run dev
 | `npm run typecheck` | Check types |
 | `npm test` | Test game rules, map interactions and scoring |
 | `npm run build` | Type-check and create the static site in `dist/` |
-| `npm run test:browser` | Test the built site in headless Chromium on desktop and mobile layouts |
+| `npm run test:browser` | Test desktop and mobile layouts, gestures and every offline flag in headless Chromium |
+| `npm run perf` | Check the built site, map algorithms and browser performance against [performance budgets](PERFORMANCE.md) |
 | `npm run preview` | Serve the built site |
 | `npm run gen-data` | Rebuild country metadata, localized names and map data |
 | `npm run gen-flag-twins` | Rebuild groups of flags with identical artwork |
 | `npm run check-flag-twins` | Verify generated groups match installed artwork |
 
-Browser tests start and stop a local preview automatically. Set `CHROME_PATH` to the browser executable if Chromium or Chrome is outside the standard Linux paths and Playwright has no bundled browser.
+Run `npm run build` before browser tests or performance checks. Both commands manage their own local preview. Set `CHROME_PATH` to the browser executable if Chromium or Chrome is outside the standard Linux paths and Playwright has no bundled browser.
 
 ## Structure
 
 - `src/game/engine.ts` defines match state, commands and transitions. Pass a timestamp and optionally a random source to reproduce a game in tests.
 - `src/store/local.ts` runs a local match, schedules deadlines and emits history and sound events. `src/store/storage.ts` reads and writes browser preferences and results.
 - `src/components/Board.tsx` consumes a round view, statistics and callbacks. The current target ID is exposed in the view only after resolution. A future remote controller can supply the same props and own the clock, sequence and scoring.
-- `src/map/` projects the bundled Natural Earth data from world-atlas, resolves taps and manages the camera. `WorldMap` renders the SVG.
+- `src/map/project.ts` projects Natural Earth data during the build. `scripts/atlas.mjs` bundles the geometry and flag artwork in one preloaded file. `src/map/world.ts` decodes it once, and `WorldMap` renders the visible regions as SVG.
 - `src/i18n/` contains the interface and localized country names. Numeric ISO codes link the map and country metadata.
 
 The deck contains 229 countries and territories, including 193 UN members. Territories sharing identical flag artwork retain one playable representative. Indonesia and Monaco are both playable and accepted for either flag.

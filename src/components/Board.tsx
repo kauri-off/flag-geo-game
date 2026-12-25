@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, BarChart3, Check, CircleCheck, CircleX, Clock3, Crosshair, Flag, Infinity as Infinite, MapPin, RotateCcw, SkipForward, Target, Timer, Trophy, Zap } from 'lucide-react';
-import 'flag-icons/css/flag-icons.min.css';
 import { elapsedMs, type RoundView } from '../game/engine';
 import { formatAccuracy } from '../game/stats';
 import type { Stats } from '../game/types';
 import { countryName, duration, type Language } from '../i18n';
 import { copy, type Localized } from '../i18n/ui';
 import { countryById } from '../data/countries';
+import { CountryFlag } from './CountryFlag';
 import { WorldMap } from './WorldMap';
 import type { Settings } from '../store/storage';
 
@@ -24,7 +24,7 @@ function Stamp({ round, locate, lang }: {round: RoundView; locate: () => void} &
   const t = copy[lang];
   return <div className="art" key={round.number}>
     <button className="stamp" disabled={!round.result} onClick={locate} aria-label={round.result ? t.locate : t.flag}>
-      <span className={'fi fi-' + round.flag.toLowerCase()} role="img" aria-label={t.flag}/>
+      <CountryFlag code={round.flag} label={t.flag}/>
     </button>
     <svg className="postmark" viewBox="0 0 124 78" aria-hidden="true">
       <g stroke="currentColor" fill="none" strokeWidth="1.6">
@@ -115,7 +115,7 @@ export function Board({ round, total, score, stats, settings, attempts, region, 
           </div>
           <button className="country" title={t.locate} onClick={focus}><MapPin size={19}/>{countryName(result.targetId, lang)}</button>
           {guessed && selection !== result.targetId && <p>{t.picked} {settings.showPickedFlag &&
-            <span className={'fi fi-' + guessed.alpha2.toLowerCase()}/>} {picked}</p>}
+            <CountryFlag code={guessed.alpha2}/>} {picked}</p>}
         </> : <>
           <h1>{round.wrong.length ? t.tryAgain : t.question}</h1>
           <p>{picked || t.hint}</p>
